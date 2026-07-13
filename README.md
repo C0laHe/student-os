@@ -9,7 +9,7 @@ This MVP is built as a local portfolio project. It starts with a mock email sync
 1. Connect a Gmail account with read-only Google OAuth.
 2. Retrieve a limited number of recent emails.
 3. Identify emails that look academically relevant.
-4. Extract announcements, deadlines, and action items.
+4. Extract deadlines, action items, information, and other academic updates.
 5. Validate and store extracted items locally.
 6. Review items in a dashboard with a link back to the source email.
 

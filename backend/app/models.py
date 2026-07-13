@@ -8,9 +8,10 @@ from app.database import Base
 
 
 class AcademicItemType(StrEnum):
-    announcement = "announcement"
+    information = "information"
     deadline = "deadline"
     action_item = "action_item"
+    other = "other"
 
 
 class SourceEmail(Base):

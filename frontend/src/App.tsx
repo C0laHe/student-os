@@ -9,10 +9,17 @@ import {
 import type { AcademicItem, GoogleLoginResponse, SourceEmailDetail, SyncSummary } from "./types";
 
 const itemLabels = {
-  announcement: "Announcement",
-  deadline: "Deadline",
   action_item: "Action item",
+  deadline: "Deadline",
+  information: "Information",
+  other: "Other",
 };
+
+const metricFilters = [
+  { type: "deadline", label: "Deadlines" },
+  { type: "action_item", label: "Actions" },
+  { type: "information", label: "Info" },
+] as const;
 
 function formatDateTime(value: string | null): string {
   if (!value) {
@@ -33,6 +40,7 @@ function App() {
   const [selectedItem, setSelectedItem] = useState<AcademicItem | null>(null);
   const [sourceEmail, setSourceEmail] = useState<SourceEmailDetail | null>(null);
   const [syncSummary, setSyncSummary] = useState<SyncSummary | null>(null);
+  const [activeFilter, setActiveFilter] = useState<AcademicItem["item_type"] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,10 +49,29 @@ function App() {
     () => ({
       deadlines: items.filter((item) => item.item_type === "deadline").length,
       actions: items.filter((item) => item.item_type === "action_item").length,
-      announcements: items.filter((item) => item.item_type === "announcement").length,
+      information: items.filter((item) => item.item_type === "information").length,
     }),
     [items],
   );
+
+  const filteredItems = useMemo(() => {
+    if (!activeFilter) {
+      return items;
+    }
+
+    return items.filter((item) => item.item_type === activeFilter);
+  }, [activeFilter, items]);
+
+  useEffect(() => {
+    if (filteredItems.length === 0) {
+      setSelectedItem(null);
+      return;
+    }
+
+    if (!selectedItem || !filteredItems.some((item) => item.id === selectedItem.id)) {
+      setSelectedItem(filteredItems[0]);
+    }
+  }, [filteredItems, selectedItem]);
 
   async function loadDashboard() {
     setError(null);
@@ -87,6 +114,7 @@ function App() {
       setSyncSummary(summary);
       const academicItems = await getAcademicItems();
       setItems(academicItems);
+      setActiveFilter(null);
       setSelectedItem(academicItems[0] ?? null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Mock sync failed.");
@@ -129,25 +157,36 @@ function App() {
       {error ? <div className="notice error">{error}</div> : null}
 
       <section className="metric-grid" aria-label="Academic item summary">
-        <article>
-          <span>Deadlines</span>
-          <strong>{counts.deadlines}</strong>
-        </article>
-        <article>
-          <span>Action items</span>
-          <strong>{counts.actions}</strong>
-        </article>
-        <article>
-          <span>Announcements</span>
-          <strong>{counts.announcements}</strong>
-        </article>
+        {metricFilters.map((metric) => {
+          const count =
+            metric.type === "deadline"
+              ? counts.deadlines
+              : metric.type === "action_item"
+                ? counts.actions
+                : counts.information;
+          const isActive = activeFilter === metric.type;
+
+          return (
+            <button
+              aria-pressed={isActive}
+              className={`metric-card ${isActive ? "active" : ""}`}
+              key={metric.type}
+              onClick={() => setActiveFilter(isActive ? null : metric.type)}
+            >
+              <span>{metric.label}</span>
+              <strong>{count}</strong>
+            </button>
+          );
+        })}
       </section>
 
       <section className="workspace">
         <div className="item-list" aria-label="Extracted academic items">
           <div className="section-heading">
             <h2>Inbox digest</h2>
-            <span>{items.length} items</span>
+            <span>
+              {activeFilter ? itemLabels[activeFilter] : "All"} / {filteredItems.length} items
+            </span>
           </div>
 
           {isLoading ? (
@@ -157,8 +196,13 @@ function App() {
               <strong>No academic items yet</strong>
               <p>Run mock sync to test the full local workflow before adding Gmail credentials.</p>
             </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="empty-state">
+              <strong>No {activeFilter ? itemLabels[activeFilter].toLowerCase() : "matching"} items</strong>
+              <p>Select the active summary box again to return to the full inbox.</p>
+            </div>
           ) : (
-            items.map((item) => (
+            filteredItems.map((item) => (
               <button
                 className={`item-row ${selectedItem?.id === item.id ? "selected" : ""}`}
                 key={item.id}

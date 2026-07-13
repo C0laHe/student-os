@@ -22,7 +22,7 @@ def extract_academic_items_mock(email: SourceEmailBase) -> list[ExtractedItemCre
     if "lecture room change" in subject:
         return [
             ExtractedItemCreate(
-                item_type="announcement",
+                item_type="information",
                 title="HIST110 lecture moved to Humanities 204",
                 summary=(
                     "The next HIST110 lecture will meet in Humanities 204 "
@@ -32,6 +32,34 @@ def extract_academic_items_mock(email: SourceEmailBase) -> list[ExtractedItemCre
                 due_at=None,
                 action_required="Go to Humanities 204 for the lecture.",
                 confidence=0.91,
+            )
+        ]
+
+    if "lab safety checklist" in subject:
+        return [
+            ExtractedItemCreate(
+                item_type="action_item",
+                title="Complete CHEM120 lab safety checklist",
+                summary="CHEM120 students need to complete the required lab safety checklist.",
+                course="CHEM120",
+                due_at=datetime(2026, 7, 14, 9, 0),
+                action_required="Complete the lab safety checklist before the next lab session.",
+                confidence=0.94,
+            )
+        ]
+
+    if "research workshop" in subject:
+        return [
+            ExtractedItemCreate(
+                item_type="other",
+                title="Optional library research workshop",
+                summary=(
+                    "The library is offering an optional workshop about finding academic sources."
+                ),
+                course=None,
+                due_at=None,
+                action_required=None,
+                confidence=0.82,
             )
         ]
 

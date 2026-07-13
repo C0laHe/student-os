@@ -6,13 +6,17 @@ ACADEMIC_TERMS = {
     "assignment",
     "deadline",
     "exam",
+    "checklist",
+    "lab",
     "lecture",
+    "library",
     "office hours",
     "quiz",
     "registration",
     "seminar",
     "syllabus",
     "tuition",
+    "workshop",
 }
 
 

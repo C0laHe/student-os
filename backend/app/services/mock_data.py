@@ -33,4 +33,26 @@ MOCK_EMAILS = [
         snippet="Try the new lunch specials this week.",
         body_text="The campus cafe has new summer lunch specials available this week.",
     ),
+    SourceEmailBase(
+        gmail_message_id="mock-chem-lab-checklist",
+        sender="Chemistry Lab <chem-lab@university.edu>",
+        subject="CHEM120 lab safety checklist required",
+        received_at=datetime(2026, 7, 12, 16, 45),
+        snippet="Complete the safety checklist before your next lab session.",
+        body_text=(
+            "CHEM120 students must complete the lab safety checklist before "
+            "the next lab session on Tuesday, July 14, 2026."
+        ),
+    ),
+    SourceEmailBase(
+        gmail_message_id="mock-library-workshop",
+        sender="University Library <library@university.edu>",
+        subject="Research workshop available this week",
+        received_at=datetime(2026, 7, 13, 10, 20),
+        snippet="The library is offering an optional research skills workshop this week.",
+        body_text=(
+            "The University Library is offering an optional research skills workshop "
+            "for students who want help finding academic sources."
+        ),
+    ),
 ]

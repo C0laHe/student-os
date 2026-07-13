@@ -62,7 +62,6 @@ h1 {
 
 .connection-panel,
 .toolbar,
-.metric-grid article,
 .item-list,
 .source-panel {
   border: 1px solid #c7d0c9;
@@ -130,6 +129,7 @@ h1 {
 }
 
 .primary-action:focus-visible,
+.metric-card:focus-visible,
 .item-row:focus-visible {
   outline: 3px solid #d8a23a;
   outline-offset: 3px;
@@ -154,9 +154,21 @@ h1 {
   margin-bottom: 22px;
 }
 
-.metric-grid article {
+.metric-card {
   min-height: 112px;
   padding: 18px;
+  border: 1px solid #c7d0c9;
+  background: #fbfcf8;
+  border-radius: 8px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.metric-card.active {
+  border-color: #1f4d44;
+  background: #dbe9df;
+  box-shadow: inset 0 0 0 2px #1f4d44;
 }
 
 .metric-grid span,
@@ -168,7 +180,7 @@ h1 {
   text-transform: uppercase;
 }
 
-.metric-grid strong {
+.metric-card strong {
   display: block;
   margin-top: 12px;
   font-family: Georgia, "Times New Roman", serif;
@@ -252,7 +264,7 @@ h1 {
   color: #8d3f22;
 }
 
-.type-pill.announcement {
+.type-pill.information {
   background: #d8e7f0;
   color: #24556d;
 }
@@ -260,6 +272,11 @@ h1 {
 .type-pill.action_item {
   background: #e7dfb9;
   color: #665514;
+}
+
+.type-pill.other {
+  background: #e2e2dc;
+  color: #555f59;
 }
 
 .source-panel {
@@ -324,7 +341,7 @@ h1 {
     gap: 8px;
   }
 
-  .metric-grid article {
+  .metric-card {
     min-height: 86px;
     padding: 12px 10px;
   }
@@ -334,7 +351,7 @@ h1 {
     line-height: 1.15;
   }
 
-  .metric-grid strong {
+  .metric-card strong {
     margin-top: 10px;
     font-size: 2.15rem;
   }

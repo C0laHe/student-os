@@ -40,6 +40,63 @@ function itemsResponse(): Response {
         snippet: "Assignment 3 has been posted.",
       },
     },
+    {
+      id: 2,
+      item_type: "information",
+      title: "HIST110 lecture moved to Humanities 204",
+      summary: "The next HIST110 lecture will meet in Humanities 204 instead of Humanities 101.",
+      course: "HIST110",
+      due_at: null,
+      action_required: "Go to Humanities 204 for the lecture.",
+      confidence: 0.91,
+      status: "new",
+      source_email: {
+        id: 2,
+        gmail_message_id: "mock-history-lecture-room",
+        sender: "History Department <history@university.edu>",
+        subject: "HIST110 lecture room change",
+        received_at: "2026-07-11T14:15:00",
+        snippet: "Monday's lecture will meet in Humanities 204.",
+      },
+    },
+    {
+      id: 3,
+      item_type: "action_item",
+      title: "Complete CHEM120 lab safety checklist",
+      summary: "CHEM120 students need to complete the required lab safety checklist.",
+      course: "CHEM120",
+      due_at: "2026-07-14T09:00:00",
+      action_required: "Complete the lab safety checklist before the next lab session.",
+      confidence: 0.94,
+      status: "new",
+      source_email: {
+        id: 3,
+        gmail_message_id: "mock-chem-lab-checklist",
+        sender: "Chemistry Lab <chem-lab@university.edu>",
+        subject: "CHEM120 lab safety checklist required",
+        received_at: "2026-07-12T16:45:00",
+        snippet: "Complete the safety checklist before your next lab session.",
+      },
+    },
+    {
+      id: 4,
+      item_type: "other",
+      title: "Optional library research workshop",
+      summary: "The library is offering an optional workshop about finding academic sources.",
+      course: null,
+      due_at: null,
+      action_required: null,
+      confidence: 0.82,
+      status: "new",
+      source_email: {
+        id: 4,
+        gmail_message_id: "mock-library-workshop",
+        sender: "University Library <library@university.edu>",
+        subject: "Research workshop available this week",
+        received_at: "2026-07-13T10:20:00",
+        snippet: "The library is offering an optional research skills workshop this week.",
+      },
+    },
   ]);
 }
 
@@ -76,9 +133,9 @@ describe("App", () => {
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(
         jsonResponse({
-          source_emails_processed: 3,
-          academic_emails_found: 2,
-          items_created: 1,
+          source_emails_processed: 5,
+          academic_emails_found: 4,
+          items_created: 4,
         }),
       )
       .mockResolvedValueOnce(itemsResponse())
@@ -89,8 +146,36 @@ describe("App", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Run mock sync" }));
 
     expect(await screen.findByText("Submit CS201 Assignment 3")).toBeInTheDocument();
+    expect(screen.getByText("HIST110 lecture moved to Humanities 204")).toBeInTheDocument();
+    expect(screen.getByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
+    expect(screen.getByText("Optional library research workshop")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("CS201 Assignment 3 due Friday")).toBeInTheDocument();
     });
+  });
+
+  it("filters the inbox from metric cards and toggles back to all items", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(loginResponse())
+      .mockResolvedValueOnce(itemsResponse())
+      .mockResolvedValue(sourceResponse());
+
+    render(<App />);
+
+    expect(await screen.findByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions 1" }));
+
+    expect(screen.getByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
+    expect(screen.queryByText("Submit CS201 Assignment 3")).not.toBeInTheDocument();
+    expect(screen.queryByText("HIST110 lecture moved to Humanities 204")).not.toBeInTheDocument();
+    expect(screen.queryByText("Optional library research workshop")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions 1" }));
+
+    expect(screen.getByText("Submit CS201 Assignment 3")).toBeInTheDocument();
+    expect(screen.getByText("HIST110 lecture moved to Humanities 204")).toBeInTheDocument();
+    expect(screen.getByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
+    expect(screen.getByText("Optional library research workshop")).toBeInTheDocument();
   });
 });
