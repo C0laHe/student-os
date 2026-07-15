@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ClipboardCheck, Info, MoreHorizontal } from "lucide-react";
 
 import {
   getAcademicItems,
@@ -15,9 +16,9 @@ const itemLabels = {
 };
 
 const metricFilters = [
-  { type: "assignment_exam", label: "Assignments & exams" },
-  { type: "information", label: "Info" },
-  { type: "other", label: "Other" },
+  { type: "assignment_exam", label: "Assignments & exams", Icon: ClipboardCheck },
+  { type: "information", label: "Info", Icon: Info },
+  { type: "other", label: "Other", Icon: MoreHorizontal },
 ] as const;
 
 function formatDateTime(value: string | null): string {
@@ -208,6 +209,7 @@ function App() {
                 ? counts.information
                 : counts.other;
           const isActive = activeFilter === metric.type;
+          const Icon = metric.Icon;
 
           return (
             <button
@@ -216,8 +218,13 @@ function App() {
               key={metric.type}
               onClick={() => setActiveFilter(isActive ? null : metric.type)}
             >
-              <span>{metric.label}</span>
-              <strong>{count}</strong>
+              <span className={`metric-icon ${metric.type}`} aria-hidden="true">
+                <Icon size={22} strokeWidth={2.4} />
+              </span>
+              <span className="metric-copy">
+                <span className="metric-label">{metric.label}</span>
+                <strong>{count}</strong>
+              </span>
             </button>
           );
         })}
