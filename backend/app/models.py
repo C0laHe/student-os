@@ -8,9 +8,8 @@ from app.database import Base
 
 
 class AcademicItemType(StrEnum):
+    assignment_exam = "assignment_exam"
     information = "information"
-    deadline = "deadline"
-    action_item = "action_item"
     other = "other"
 
 

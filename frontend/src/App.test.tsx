@@ -23,7 +23,7 @@ function itemsResponse(): Response {
   return jsonResponse([
     {
       id: 1,
-      item_type: "deadline",
+      item_type: "assignment_exam",
       title: "Submit CS201 Assignment 3",
       summary: "Assignment 3 is available and must be submitted by the Friday deadline.",
       course: "CS201",
@@ -61,7 +61,7 @@ function itemsResponse(): Response {
     },
     {
       id: 3,
-      item_type: "action_item",
+      item_type: "assignment_exam",
       title: "Complete CHEM120 lab safety checklist",
       summary: "CHEM120 students need to complete the required lab safety checklist.",
       course: "CHEM120",
@@ -95,6 +95,25 @@ function itemsResponse(): Response {
         subject: "Research workshop available this week",
         received_at: "2026-07-13T10:20:00",
         snippet: "The library is offering an optional research skills workshop this week.",
+      },
+    },
+    {
+      id: 5,
+      item_type: "other",
+      title: "Reply about office hours",
+      summary: "Taylor Smith asked you to confirm whether Thursday at 2 PM works.",
+      course: null,
+      due_at: null,
+      action_required: "Reply to confirm whether Thursday at 2 PM works.",
+      confidence: 0.87,
+      status: "new",
+      source_email: {
+        id: 5,
+        gmail_message_id: "mock-office-hours-reply",
+        sender: "Taylor Smith <taylor.smith@university.edu>",
+        subject: "Re: Office hours this week",
+        received_at: "2026-07-13T09:05:00",
+        snippet: "Can you confirm whether Thursday at 2 PM works for you?",
       },
     },
   ]);
@@ -133,9 +152,9 @@ describe("App", () => {
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(
         jsonResponse({
-          source_emails_processed: 5,
-          academic_emails_found: 4,
-          items_created: 4,
+          source_emails_processed: 7,
+          academic_emails_found: 6,
+          items_created: 6,
         }),
       )
       .mockResolvedValueOnce(itemsResponse())
@@ -145,10 +164,15 @@ describe("App", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Run mock sync" }));
 
-    expect(await screen.findByText("Submit CS201 Assignment 3")).toBeInTheDocument();
+    expect(await screen.findAllByText("Submit CS201 Assignment 3")).toHaveLength(2);
     expect(screen.getByText("HIST110 lecture moved to Humanities 204")).toBeInTheDocument();
-    expect(screen.getByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
+    expect(screen.getAllByText("Complete CHEM120 lab safety checklist")).toHaveLength(2);
     expect(screen.getByText("Optional library research workshop")).toBeInTheDocument();
+    expect(screen.getByText("Reply about office hours")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Deadlines" })).toBeInTheDocument();
+    expect(screen.getByText("Jul 17, 11:59 PM")).toBeInTheDocument();
+    expect(screen.getAllByText("Action needed").length).toBeGreaterThan(0);
+    expect(screen.getByText("Reply needed")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("CS201 Assignment 3 due Friday")).toBeInTheDocument();
     });
@@ -164,18 +188,20 @@ describe("App", () => {
 
     expect(await screen.findByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Actions 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Assignments & exams 2" }));
 
-    expect(screen.getByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
-    expect(screen.queryByText("Submit CS201 Assignment 3")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Complete CHEM120 lab safety checklist")).toHaveLength(2);
+    expect(screen.getAllByText("Submit CS201 Assignment 3")).toHaveLength(2);
     expect(screen.queryByText("HIST110 lecture moved to Humanities 204")).not.toBeInTheDocument();
     expect(screen.queryByText("Optional library research workshop")).not.toBeInTheDocument();
+    expect(screen.queryByText("Reply about office hours")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Actions 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Assignments & exams 2" }));
 
-    expect(screen.getByText("Submit CS201 Assignment 3")).toBeInTheDocument();
+    expect(screen.getAllByText("Submit CS201 Assignment 3")).toHaveLength(2);
     expect(screen.getByText("HIST110 lecture moved to Humanities 204")).toBeInTheDocument();
-    expect(screen.getByText("Complete CHEM120 lab safety checklist")).toBeInTheDocument();
+    expect(screen.getAllByText("Complete CHEM120 lab safety checklist")).toHaveLength(2);
     expect(screen.getByText("Optional library research workshop")).toBeInTheDocument();
+    expect(screen.getByText("Reply about office hours")).toBeInTheDocument();
   });
 });

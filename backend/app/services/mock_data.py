@@ -34,6 +34,28 @@ MOCK_EMAILS = [
         body_text="The campus cafe has new summer lunch specials available this week.",
     ),
     SourceEmailBase(
+        gmail_message_id="mock-math-midterm",
+        sender="Dr. Patel <patel@university.edu>",
+        subject="MATH240 midterm exam details",
+        received_at=datetime(2026, 7, 12, 11, 10),
+        snippet="Midterm 2 will be held on Monday at 9:00 AM in Science Hall 120.",
+        body_text=(
+            "MATH240 Midterm 2 is scheduled for Monday, July 20, 2026 at 9:00 AM "
+            "in Science Hall 120. Bring your student ID and a calculator."
+        ),
+    ),
+    SourceEmailBase(
+        gmail_message_id="mock-office-hours-reply",
+        sender="Taylor Smith <taylor.smith@university.edu>",
+        subject="Re: Office hours this week",
+        received_at=datetime(2026, 7, 13, 9, 5),
+        snippet="Can you confirm whether Thursday at 2 PM works for you?",
+        body_text=(
+            "Thanks for reaching out about office hours. Can you reply to confirm "
+            "whether Thursday at 2 PM works for you?"
+        ),
+    ),
+    SourceEmailBase(
         gmail_message_id="mock-chem-lab-checklist",
         sender="Chemistry Lab <chem-lab@university.edu>",
         subject="CHEM120 lab safety checklist required",

@@ -63,7 +63,8 @@ h1 {
 .connection-panel,
 .toolbar,
 .item-list,
-.source-panel {
+.source-panel,
+.deadline-panel {
   border: 1px solid #c7d0c9;
   background: #fbfcf8;
   border-radius: 8px;
@@ -130,7 +131,8 @@ h1 {
 
 .primary-action:focus-visible,
 .metric-card:focus-visible,
-.item-row:focus-visible {
+.item-row:focus-visible,
+.deadline-row:focus-visible {
   outline: 3px solid #d8a23a;
   outline-offset: 3px;
 }
@@ -171,9 +173,10 @@ h1 {
   box-shadow: inset 0 0 0 2px #1f4d44;
 }
 
-.metric-grid span,
+.metric-card span,
 .section-heading span,
-.action-box span {
+.action-box span,
+.deadline-row small {
   color: #67615a;
   font-size: 0.8rem;
   font-weight: 800;
@@ -188,15 +191,21 @@ h1 {
   line-height: 1;
 }
 
-.workspace {
+.dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 18px;
   align-items: start;
 }
 
+.inbox-column {
+  display: grid;
+  gap: 18px;
+}
+
 .item-list,
-.source-panel {
+.source-panel,
+.deadline-panel {
   padding: 16px;
 }
 
@@ -215,9 +224,12 @@ h1 {
 
 .item-row {
   display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) minmax(120px, 180px);
+  align-items: center;
   width: 100%;
-  gap: 8px;
-  padding: 16px 0;
+  gap: 12px;
+  min-height: 78px;
+  padding: 14px 0;
   border: 0;
   border-top: 1px solid #dce2dd;
   background: transparent;
@@ -227,27 +239,45 @@ h1 {
 }
 
 .item-row.selected {
-  padding-right: 12px;
-  padding-left: 12px;
+  padding-right: 10px;
+  padding-left: 10px;
   border-radius: 6px;
   background: #edf2ee;
 }
 
-.item-row strong {
-  font-size: 1.05rem;
-}
-
-.item-row p {
-  margin-bottom: 0;
-}
-
-.item-row footer {
+.item-title-line {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.item-title-line strong {
+  min-width: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.item-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.item-summary {
   color: #67615a;
-  font-size: 0.88rem;
+  font-size: 0.93rem;
+  line-height: 1.4;
+}
+
+.item-meta {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  color: #555f59;
+  font-size: 0.85rem;
   font-weight: 700;
+  text-align: right;
 }
 
 .type-pill {
@@ -259,17 +289,12 @@ h1 {
   text-transform: uppercase;
 }
 
-.type-pill.deadline {
-  background: #f4d7c7;
-  color: #8d3f22;
-}
-
 .type-pill.information {
   background: #d8e7f0;
   color: #24556d;
 }
 
-.type-pill.action_item {
+.type-pill.assignment_exam {
   background: #e7dfb9;
   color: #665514;
 }
@@ -279,7 +304,21 @@ h1 {
   color: #555f59;
 }
 
+.attention-pill {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #8d3f22;
+  background: #f4d7c7;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
 .source-panel {
+  min-height: 260px;
+}
+
+.deadline-panel {
   position: sticky;
   top: 18px;
 }
@@ -311,6 +350,42 @@ h1 {
   margin-bottom: 0;
 }
 
+.deadline-list {
+  display: grid;
+  gap: 12px;
+}
+
+.deadline-row {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #dce2dd;
+  border-left: 4px solid #c9784b;
+  border-radius: 8px;
+  background: #fffefa;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deadline-row.selected {
+  border-color: #1f4d44;
+  border-left-color: #1f4d44;
+  background: #edf2ee;
+}
+
+.deadline-row strong {
+  font-size: 0.98rem;
+  line-height: 1.3;
+}
+
+.deadline-row span {
+  color: #18201e;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
 .empty-state {
   margin: 0;
   padding: 26px;
@@ -332,7 +407,7 @@ h1 {
   }
 
   .topbar,
-  .workspace {
+  .dashboard-grid {
     grid-template-columns: 1fr;
   }
 
@@ -346,7 +421,7 @@ h1 {
     padding: 12px 10px;
   }
 
-  .metric-grid span {
+  .metric-card span {
     font-size: 0.68rem;
     line-height: 1.15;
   }
@@ -361,7 +436,18 @@ h1 {
     flex-direction: column;
   }
 
-  .source-panel {
+  .item-row {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .item-meta {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .source-panel,
+  .deadline-panel {
     position: static;
   }
 }

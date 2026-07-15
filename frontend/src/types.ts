@@ -1,4 +1,4 @@
-export type AcademicItemType = "deadline" | "action_item" | "information" | "other";
+export type AcademicItemType = "assignment_exam" | "information" | "other";
 
 export interface SourceEmail {
   id: number;

@@ -13,26 +13,25 @@ def test_mock_sync_creates_academic_items(client: TestClient) -> None:
 
     assert sync_response.status_code == 200
     assert sync_response.json() == {
-        "source_emails_processed": 5,
-        "academic_emails_found": 4,
-        "items_created": 4,
+        "source_emails_processed": 7,
+        "academic_emails_found": 6,
+        "items_created": 6,
     }
 
     items_response = client.get("/api/items")
 
     assert items_response.status_code == 200
     items = items_response.json()
-    assert len(items) == 4
+    assert len(items) == 6
     assert {item["item_type"] for item in items} == {
-        "action_item",
-        "deadline",
+        "assignment_exam",
         "information",
         "other",
     }
 
 
 def test_mock_sync_is_idempotent(client: TestClient) -> None:
-    assert client.post("/api/dev/sync-mock").json()["items_created"] == 4
+    assert client.post("/api/dev/sync-mock").json()["items_created"] == 6
     assert client.post("/api/dev/sync-mock").json()["items_created"] == 0
 
 

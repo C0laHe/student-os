@@ -42,6 +42,13 @@ def create_db_and_tables() -> None:
                 "WHERE item_type = 'announcement'"
             )
         )
+        connection.execute(
+            text(
+                "UPDATE academic_items "
+                "SET item_type = 'assignment_exam' "
+                "WHERE item_type IN ('deadline', 'action_item')"
+            )
+        )
 
 
 def get_db() -> Generator[Session, None, None]:

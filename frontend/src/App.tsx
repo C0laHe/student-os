@@ -9,16 +9,15 @@ import {
 import type { AcademicItem, GoogleLoginResponse, SourceEmailDetail, SyncSummary } from "./types";
 
 const itemLabels = {
-  action_item: "Action item",
-  deadline: "Deadline",
+  assignment_exam: "Assignments & exams",
   information: "Information",
   other: "Other",
 };
 
 const metricFilters = [
-  { type: "deadline", label: "Deadlines" },
-  { type: "action_item", label: "Actions" },
+  { type: "assignment_exam", label: "Assignments & exams" },
   { type: "information", label: "Info" },
+  { type: "other", label: "Other" },
 ] as const;
 
 function formatDateTime(value: string | null): string {
@@ -34,6 +33,36 @@ function formatDateTime(value: string | null): string {
   }).format(new Date(value));
 }
 
+function getCategoryLabel(item: AcademicItem): string {
+  if (item.item_type === "information") {
+    return "Info";
+  }
+
+  if (item.item_type === "other") {
+    return "Other";
+  }
+
+  const searchableText = `${item.title} ${item.source_email.subject}`.toLowerCase();
+  if (searchableText.includes("exam") || searchableText.includes("midterm")) {
+    return "Exam";
+  }
+
+  return "Assignment";
+}
+
+function getAttentionLabel(item: AcademicItem): string | null {
+  const searchableText = `${item.title} ${item.source_email.subject}`.toLowerCase();
+  if (searchableText.includes("reply") || item.action_required?.toLowerCase().includes("reply")) {
+    return "Reply needed";
+  }
+
+  if (item.action_required) {
+    return "Action needed";
+  }
+
+  return null;
+}
+
 function App() {
   const [loginStatus, setLoginStatus] = useState<GoogleLoginResponse | null>(null);
   const [items, setItems] = useState<AcademicItem[]>([]);
@@ -47,10 +76,24 @@ function App() {
 
   const counts = useMemo(
     () => ({
-      deadlines: items.filter((item) => item.item_type === "deadline").length,
-      actions: items.filter((item) => item.item_type === "action_item").length,
+      assignmentExams: items.filter((item) => item.item_type === "assignment_exam").length,
       information: items.filter((item) => item.item_type === "information").length,
+      other: items.filter((item) => item.item_type === "other").length,
     }),
+    [items],
+  );
+
+  const deadlineItems = useMemo(
+    () =>
+      items
+        .filter((item) => item.due_at)
+        .sort((first, second) => {
+          if (!first.due_at || !second.due_at) {
+            return 0;
+          }
+
+          return new Date(first.due_at).getTime() - new Date(second.due_at).getTime();
+        }),
     [items],
   );
 
@@ -128,7 +171,7 @@ function App() {
       <section className="topbar" aria-label="Student OS overview">
         <div>
           <p className="eyebrow">Student OS</p>
-          <h1>Academic inbox, translated into tasks.</h1>
+          <h1>Academic inbox, organized by what needs attention.</h1>
         </div>
         <div className="connection-panel">
           <span className={loginStatus?.configured ? "status-dot connected" : "status-dot"} />
@@ -159,11 +202,11 @@ function App() {
       <section className="metric-grid" aria-label="Academic item summary">
         {metricFilters.map((metric) => {
           const count =
-            metric.type === "deadline"
-              ? counts.deadlines
-              : metric.type === "action_item"
-                ? counts.actions
-                : counts.information;
+            metric.type === "assignment_exam"
+              ? counts.assignmentExams
+              : metric.type === "information"
+                ? counts.information
+                : counts.other;
           const isActive = activeFilter === metric.type;
 
           return (
@@ -180,67 +223,109 @@ function App() {
         })}
       </section>
 
-      <section className="workspace">
-        <div className="item-list" aria-label="Extracted academic items">
-          <div className="section-heading">
-            <h2>Inbox digest</h2>
-            <span>
-              {activeFilter ? itemLabels[activeFilter] : "All"} / {filteredItems.length} items
-            </span>
+      <section className="dashboard-grid">
+        <div className="inbox-column">
+          <div className="item-list" aria-label="Extracted academic items">
+            <div className="section-heading">
+              <h2>Inbox digest</h2>
+              <span>
+                {activeFilter ? itemLabels[activeFilter] : "All"} / {filteredItems.length} items
+              </span>
+            </div>
+
+            {isLoading ? (
+              <p className="empty-state">Loading dashboard...</p>
+            ) : items.length === 0 ? (
+              <div className="empty-state">
+                <strong>No academic items yet</strong>
+                <p>Run mock sync to test the full local workflow before adding Gmail credentials.</p>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="empty-state">
+                <strong>
+                  No {activeFilter ? itemLabels[activeFilter].toLowerCase() : "matching"} items
+                </strong>
+                <p>Select the active summary box again to return to the full inbox.</p>
+              </div>
+            ) : (
+              filteredItems.map((item) => {
+                const attentionLabel = getAttentionLabel(item);
+
+                return (
+                  <button
+                    className={`item-row ${selectedItem?.id === item.id ? "selected" : ""}`}
+                    key={item.id}
+                    onClick={() => setSelectedItem(item)}
+                  >
+                    <span className={`type-pill ${item.item_type}`}>{getCategoryLabel(item)}</span>
+                    <span className="item-main">
+                      <span className="item-title-line">
+                        <strong>{item.title}</strong>
+                        {attentionLabel ? (
+                          <span className="attention-pill">{attentionLabel}</span>
+                        ) : null}
+                      </span>
+                      <span className="item-summary">{item.summary}</span>
+                    </span>
+                    <span className="item-meta">
+                      <span>{item.course ?? "General"}</span>
+                      <span>{item.source_email.sender.split("<")[0].trim()}</span>
+                    </span>
+                  </button>
+                );
+              })
+            )}
           </div>
 
-          {isLoading ? (
-            <p className="empty-state">Loading dashboard...</p>
-          ) : items.length === 0 ? (
-            <div className="empty-state">
-              <strong>No academic items yet</strong>
-              <p>Run mock sync to test the full local workflow before adding Gmail credentials.</p>
-            </div>
-          ) : filteredItems.length === 0 ? (
-            <div className="empty-state">
-              <strong>No {activeFilter ? itemLabels[activeFilter].toLowerCase() : "matching"} items</strong>
-              <p>Select the active summary box again to return to the full inbox.</p>
-            </div>
-          ) : (
-            filteredItems.map((item) => (
-              <button
-                className={`item-row ${selectedItem?.id === item.id ? "selected" : ""}`}
-                key={item.id}
-                onClick={() => setSelectedItem(item)}
-              >
-                <span className={`type-pill ${item.item_type}`}>{itemLabels[item.item_type]}</span>
-                <strong>{item.title}</strong>
-                <p>{item.summary}</p>
-                <footer>
-                  <span>{item.course ?? "General"}</span>
-                  <span>{formatDateTime(item.due_at)}</span>
-                </footer>
-              </button>
-            ))
-          )}
-        </div>
-
-        <aside className="source-panel" aria-label="Source email preview">
-          <div className="section-heading">
-            <h2>Source email</h2>
-            {selectedItem ? <span>{Math.round(selectedItem.confidence * 100)}% confidence</span> : null}
-          </div>
-
-          {selectedItem && sourceEmail ? (
-            <div className="source-body">
-              <p className="eyebrow">{sourceEmail.sender}</p>
-              <h3>{sourceEmail.subject}</h3>
-              <time>{formatDateTime(sourceEmail.received_at)}</time>
-              <p>{sourceEmail.body_text}</p>
-              {selectedItem.action_required ? (
-                <div className="action-box">
-                  <span>Action</span>
-                  <p>{selectedItem.action_required}</p>
-                </div>
+          <aside className="source-panel" aria-label="Source email preview">
+            <div className="section-heading">
+              <h2>Source email</h2>
+              {selectedItem ? (
+                <span>{Math.round(selectedItem.confidence * 100)}% confidence</span>
               ) : null}
             </div>
+
+            {selectedItem && sourceEmail ? (
+              <div className="source-body">
+                <p className="eyebrow">{sourceEmail.sender}</p>
+                <h3>{sourceEmail.subject}</h3>
+                <time>{formatDateTime(sourceEmail.received_at)}</time>
+                <p>{sourceEmail.body_text}</p>
+                {selectedItem.action_required ? (
+                  <div className="action-box">
+                    <span>Action</span>
+                    <p>{selectedItem.action_required}</p>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="empty-state">Select an item to review the source message.</p>
+            )}
+          </aside>
+        </div>
+
+        <aside className="deadline-panel" aria-label="Deadlines">
+          <div className="section-heading">
+            <h2>Deadlines</h2>
+            <span>{deadlineItems.length} due</span>
+          </div>
+
+          {deadlineItems.length === 0 ? (
+            <p className="empty-state">No deadlines found yet.</p>
           ) : (
-            <p className="empty-state">Select an item to review the source message.</p>
+            <div className="deadline-list">
+              {deadlineItems.map((item) => (
+                <button
+                  className={`deadline-row ${selectedItem?.id === item.id ? "selected" : ""}`}
+                  key={item.id}
+                  onClick={() => setSelectedItem(item)}
+                >
+                  <strong>{item.title}</strong>
+                  <span>{formatDateTime(item.due_at)}</span>
+                  <small>{item.course ?? "General"}</small>
+                </button>
+              ))}
+            </div>
           )}
         </aside>
       </section>
