@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardCheck, Info, MoreHorizontal } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ClipboardCheck,
+  Info,
+  MoreHorizontal,
+  Settings,
+  User,
+} from "lucide-react";
 
 import {
   getAcademicItems,
@@ -168,175 +176,199 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <section className="topbar" aria-label="Student OS overview">
-        <div>
-          <p className="eyebrow">Student OS</p>
-          <h1>Academic inbox, organized by what needs attention.</h1>
+    <div className="app-frame">
+      <header className="app-header" aria-label="Student OS toolbar">
+        <a className="brand-lockup" href="/" aria-label="Student OS home">
+          Student OS
+        </a>
+
+        <div className="header-actions">
+          <a className="header-link" href="#">
+            <Settings size={18} strokeWidth={2.2} />
+            <span>Settings</span>
+          </a>
+          <a className="header-link" href="#">
+            <User size={18} strokeWidth={2.2} />
+            <span>Alex Chen</span>
+          </a>
         </div>
-        <div className="connection-panel">
-          <span className={loginStatus?.configured ? "status-dot connected" : "status-dot"} />
+        <button className="profile-button" type="button" aria-label="Open profile menu">
+          <ChevronDown size={16} strokeWidth={2.4} />
+        </button>
+      </header>
+
+      <main className="app-shell">
+        <section className="topbar" aria-label="Student OS overview">
+          <h1>Academic inbox, organized by what needs attention.</h1>
+        </section>
+
+        <section className="toolbar" aria-label="Dashboard actions">
+          <div className="sync-status" aria-hidden="true">
+            <ClipboardCheck size={30} strokeWidth={2.1} />
+          </div>
           <div>
             <strong>{loginStatus?.configured ? "Gmail connected" : "Mock mode"}</strong>
-            <p>{loginStatus?.message ?? "Checking backend connection..."}</p>
+            <p className="sync-note">
+              {syncSummary
+                ? `Processed ${syncSummary.source_emails_processed} emails, found ${syncSummary.academic_emails_found} academic messages, created ${syncSummary.items_created} new items.`
+                : (loginStatus?.message ?? "Use mock sync to populate the local dashboard.")}
+            </p>
           </div>
-        </div>
-      </section>
+          <button className="primary-action" onClick={handleMockSync} disabled={isSyncing}>
+            {isSyncing ? "Syncing..." : "Run mock sync"}
+          </button>
+          <p className="sync-caption">Simulates fetching and organizing new emails.</p>
+        </section>
 
-      <section className="toolbar" aria-label="Dashboard actions">
-        <button className="primary-action" onClick={handleMockSync} disabled={isSyncing}>
-          {isSyncing ? "Syncing..." : "Run mock sync"}
-        </button>
-        {syncSummary ? (
-          <p className="sync-note">
-            Processed {syncSummary.source_emails_processed} emails, found{" "}
-            {syncSummary.academic_emails_found} academic messages, created{" "}
-            {syncSummary.items_created} new items.
-          </p>
-        ) : (
-          <p className="sync-note">Use mock sync to populate the local dashboard.</p>
-        )}
-      </section>
+        {error ? <div className="notice error">{error}</div> : null}
 
-      {error ? <div className="notice error">{error}</div> : null}
+        <section className="dashboard-grid">
+          <div className="inbox-column">
+            <div className="item-list" aria-label="Extracted academic items">
+              <div className="section-heading">
+                <h2>Inbox digest</h2>
+                <span>
+                  {activeFilter ? itemLabels[activeFilter] : "All"} / {filteredItems.length} items
+                </span>
+              </div>
 
-      <section className="metric-grid" aria-label="Academic item summary">
-        {metricFilters.map((metric) => {
-          const count =
-            metric.type === "assignment_exam"
-              ? counts.assignmentExams
-              : metric.type === "information"
-                ? counts.information
-                : counts.other;
-          const isActive = activeFilter === metric.type;
-          const Icon = metric.Icon;
+              <section className="metric-grid" aria-label="Academic item summary">
+                {metricFilters.map((metric) => {
+                  const count =
+                    metric.type === "assignment_exam"
+                      ? counts.assignmentExams
+                      : metric.type === "information"
+                        ? counts.information
+                        : counts.other;
+                  const isActive = activeFilter === metric.type;
+                  const Icon = metric.Icon;
 
-          return (
-            <button
-              aria-pressed={isActive}
-              className={`metric-card ${isActive ? "active" : ""}`}
-              key={metric.type}
-              onClick={() => setActiveFilter(isActive ? null : metric.type)}
-            >
-              <span className={`metric-icon ${metric.type}`} aria-hidden="true">
-                <Icon size={22} strokeWidth={2.4} />
-              </span>
-              <span className="metric-copy">
-                <span className="metric-label">{metric.label}</span>
-                <strong>{count}</strong>
-              </span>
-            </button>
-          );
-        })}
-      </section>
+                  return (
+                    <button
+                      aria-pressed={isActive}
+                      className={`metric-card ${isActive ? "active" : ""}`}
+                      key={metric.type}
+                      onClick={() => setActiveFilter(isActive ? null : metric.type)}
+                    >
+                      <span className={`metric-icon ${metric.type}`} aria-hidden="true">
+                        <Icon size={22} strokeWidth={2.4} />
+                      </span>
+                      <span className="metric-copy">
+                        <span className="metric-label">{metric.label}</span>
+                        <strong>{count}</strong>
+                      </span>
+                    </button>
+                  );
+                })}
+              </section>
 
-      <section className="dashboard-grid">
-        <div className="inbox-column">
-          <div className="item-list" aria-label="Extracted academic items">
-            <div className="section-heading">
-              <h2>Inbox digest</h2>
-              <span>
-                {activeFilter ? itemLabels[activeFilter] : "All"} / {filteredItems.length} items
-              </span>
+              <div className="item-table-head" aria-hidden="true">
+                <span>Category</span>
+                <span>Message</span>
+                <span>Course</span>
+                <span>From</span>
+              </div>
+
+              {isLoading ? (
+                <p className="empty-state">Loading dashboard...</p>
+              ) : items.length === 0 ? (
+                <div className="empty-state">
+                  <strong>No academic items yet</strong>
+                  <p>Run mock sync to test the full local workflow before adding Gmail credentials.</p>
+                </div>
+              ) : filteredItems.length === 0 ? (
+                <div className="empty-state">
+                  <strong>
+                    No {activeFilter ? itemLabels[activeFilter].toLowerCase() : "matching"} items
+                  </strong>
+                  <p>Select the active summary box again to return to the full inbox.</p>
+                </div>
+              ) : (
+                filteredItems.map((item) => {
+                  const attentionLabel = getAttentionLabel(item);
+
+                  return (
+                    <button
+                      className={`item-row ${selectedItem?.id === item.id ? "selected" : ""}`}
+                      key={item.id}
+                      onClick={() => setSelectedItem(item)}
+                    >
+                      <span className={`type-pill ${item.item_type}`}>
+                        {getCategoryLabel(item)}
+                      </span>
+                      <span className="item-main">
+                        <span className="item-title-line">
+                          <strong>{item.title}</strong>
+                          {attentionLabel ? (
+                            <span className="attention-pill">{attentionLabel}</span>
+                          ) : null}
+                        </span>
+                        <span className="item-summary">{item.summary}</span>
+                      </span>
+                      <span className="item-course">{item.course ?? "General"}</span>
+                      <span className="item-from">
+                        {item.source_email.sender.split("<")[0].trim()}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
             </div>
 
-            {isLoading ? (
-              <p className="empty-state">Loading dashboard...</p>
-            ) : items.length === 0 ? (
-              <div className="empty-state">
-                <strong>No academic items yet</strong>
-                <p>Run mock sync to test the full local workflow before adding Gmail credentials.</p>
+            <aside className="source-panel" aria-label="Source email preview">
+              <div className="section-heading">
+                <h2>Source email</h2>
+                {selectedItem ? (
+                  <span>{Math.round(selectedItem.confidence * 100)}% confidence</span>
+                ) : null}
               </div>
-            ) : filteredItems.length === 0 ? (
-              <div className="empty-state">
-                <strong>
-                  No {activeFilter ? itemLabels[activeFilter].toLowerCase() : "matching"} items
-                </strong>
-                <p>Select the active summary box again to return to the full inbox.</p>
-              </div>
-            ) : (
-              filteredItems.map((item) => {
-                const attentionLabel = getAttentionLabel(item);
 
-                return (
+              {selectedItem && sourceEmail ? (
+                <div className="source-body">
+                  <p className="eyebrow">{sourceEmail.sender}</p>
+                  <h3>{sourceEmail.subject}</h3>
+                  <time>{formatDateTime(sourceEmail.received_at)}</time>
+                  <p>{sourceEmail.body_text}</p>
+                  {selectedItem.action_required ? (
+                    <div className="action-box">
+                      <span>Action</span>
+                      <p>{selectedItem.action_required}</p>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="empty-state">Select an item to review the source message.</p>
+              )}
+            </aside>
+          </div>
+
+          <aside className="deadline-panel" aria-label="Deadlines">
+            <div className="section-heading">
+              <h2>Deadlines</h2>
+              <CalendarDays size={20} strokeWidth={2.2} aria-hidden="true" />
+            </div>
+
+            {deadlineItems.length === 0 ? (
+              <p className="empty-state">No deadlines found yet.</p>
+            ) : (
+              <div className="deadline-list">
+                {deadlineItems.map((item) => (
                   <button
-                    className={`item-row ${selectedItem?.id === item.id ? "selected" : ""}`}
+                    className={`deadline-row ${selectedItem?.id === item.id ? "selected" : ""}`}
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
                   >
-                    <span className={`type-pill ${item.item_type}`}>{getCategoryLabel(item)}</span>
-                    <span className="item-main">
-                      <span className="item-title-line">
-                        <strong>{item.title}</strong>
-                        {attentionLabel ? (
-                          <span className="attention-pill">{attentionLabel}</span>
-                        ) : null}
-                      </span>
-                      <span className="item-summary">{item.summary}</span>
-                    </span>
-                    <span className="item-meta">
-                      <span>{item.course ?? "General"}</span>
-                      <span>{item.source_email.sender.split("<")[0].trim()}</span>
-                    </span>
+                    <strong>{item.title}</strong>
+                    <span>{formatDateTime(item.due_at)}</span>
+                    <small>{item.course ?? "General"}</small>
                   </button>
-                );
-              })
-            )}
-          </div>
-
-          <aside className="source-panel" aria-label="Source email preview">
-            <div className="section-heading">
-              <h2>Source email</h2>
-              {selectedItem ? (
-                <span>{Math.round(selectedItem.confidence * 100)}% confidence</span>
-              ) : null}
-            </div>
-
-            {selectedItem && sourceEmail ? (
-              <div className="source-body">
-                <p className="eyebrow">{sourceEmail.sender}</p>
-                <h3>{sourceEmail.subject}</h3>
-                <time>{formatDateTime(sourceEmail.received_at)}</time>
-                <p>{sourceEmail.body_text}</p>
-                {selectedItem.action_required ? (
-                  <div className="action-box">
-                    <span>Action</span>
-                    <p>{selectedItem.action_required}</p>
-                  </div>
-                ) : null}
+                ))}
               </div>
-            ) : (
-              <p className="empty-state">Select an item to review the source message.</p>
             )}
           </aside>
-        </div>
-
-        <aside className="deadline-panel" aria-label="Deadlines">
-          <div className="section-heading">
-            <h2>Deadlines</h2>
-            <span>{deadlineItems.length} due</span>
-          </div>
-
-          {deadlineItems.length === 0 ? (
-            <p className="empty-state">No deadlines found yet.</p>
-          ) : (
-            <div className="deadline-list">
-              {deadlineItems.map((item) => (
-                <button
-                  className={`deadline-row ${selectedItem?.id === item.id ? "selected" : ""}`}
-                  key={item.id}
-                  onClick={() => setSelectedItem(item)}
-                >
-                  <strong>{item.title}</strong>
-                  <span>{formatDateTime(item.due_at)}</span>
-                  <small>{item.course ?? "General"}</small>
-                </button>
-              ))}
-            </div>
-          )}
-        </aside>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }
 
