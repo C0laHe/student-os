@@ -464,6 +464,10 @@ h1 {
   min-height: 260px;
 }
 
+.source-body {
+  padding: 22px 24px 24px;
+}
+
 .deadline-panel {
   position: sticky;
   top: 82px;
