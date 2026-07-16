@@ -244,8 +244,8 @@ h1 {
 
 .metric-card {
   display: grid;
-  grid-template-columns: 54px minmax(0, 1fr) 18px;
-  gap: 16px;
+  grid-template-columns: 42px minmax(0, 1fr) auto 16px;
+  gap: 12px;
   align-items: center;
   min-height: 68px;
   padding: 14px 16px;
@@ -295,8 +295,7 @@ h1 {
 
 .metric-copy {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 10px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -310,14 +309,16 @@ h1 {
   text-transform: uppercase;
 }
 
-.metric-card strong {
+.metric-card .metric-label {
+  max-width: 13ch;
+  line-height: 1.15;
+}
+
+.metric-count {
   display: block;
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 1.28rem;
+  font-size: 1.18rem;
   font-variant-numeric: tabular-nums;
   font-weight: 850;
   line-height: 1;
@@ -361,10 +362,10 @@ h1 {
 .item-table-head,
 .item-row {
   display: grid;
-  grid-template-columns: 116px minmax(280px, 1fr) 110px minmax(128px, 170px);
+  grid-template-columns: 116px minmax(240px, 1fr) minmax(76px, 104px) minmax(108px, 150px);
   align-items: center;
   width: 100%;
-  gap: 16px;
+  gap: 14px;
 }
 
 .item-table-head {
@@ -425,9 +426,9 @@ h1 {
 }
 
 .item-from {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  white-space: normal;
 }
 
 .type-pill {
@@ -594,7 +595,7 @@ h1 {
   }
 
   .metric-card {
-    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 8px;
     min-height: 86px;
     padding: 12px 10px;
@@ -619,15 +620,13 @@ h1 {
   }
 
   .metric-card .metric-label {
+    max-width: 11ch;
     font-size: 0.68rem;
     line-height: 1.15;
   }
 
-  .metric-card strong {
-    grid-column: auto;
-    grid-row: auto;
-    margin-top: 10px;
-    font-size: 32px;
+  .metric-count {
+    font-size: 1.4rem;
   }
 
   .toolbar {

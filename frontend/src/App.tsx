@@ -265,8 +265,8 @@ function App() {
                       </span>
                       <span className="metric-copy">
                         <span className="metric-label">{metric.label}</span>
-                        <strong>{count}</strong>
                       </span>
+                      <strong className="metric-count">{count}</strong>
                     </button>
                   );
                 })}
