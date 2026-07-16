@@ -6,6 +6,7 @@ import {
   Info,
   MoreHorizontal,
   Settings,
+  ShieldCheck,
   User,
 } from "lucide-react";
 
@@ -14,6 +15,7 @@ import {
   getGoogleLoginStatus,
   getSourceEmail,
   syncMockEmails,
+  syncRealEmails,
 } from "./api";
 import type { AcademicItem, GoogleLoginResponse, SourceEmailDetail, SyncSummary } from "./types";
 
@@ -40,6 +42,21 @@ function formatDateTime(value: string | null): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
+}
+
+function formatInboxSummary(summary: string): string {
+  const compactSummary = summary.trim().replace(/\s+/g, " ");
+  const maxLength = 115;
+
+  if (compactSummary.length <= maxLength) {
+    return compactSummary;
+  }
+
+  return `${compactSummary.slice(0, maxLength).replace(/\s+\S*$/, "")}...`;
+}
+
+function getGmailMessageUrl(messageId: string): string {
+  return `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(messageId)}`;
 }
 
 function getCategoryLabel(item: AcademicItem): string {
@@ -72,6 +89,10 @@ function getAttentionLabel(item: AcademicItem): string | null {
   return null;
 }
 
+function getCurrentView(): "inbox" | "settings" {
+  return window.location.hash === "#settings" ? "settings" : "inbox";
+}
+
 function App() {
   const [loginStatus, setLoginStatus] = useState<GoogleLoginResponse | null>(null);
   const [items, setItems] = useState<AcademicItem[]>([]);
@@ -79,6 +100,8 @@ function App() {
   const [sourceEmail, setSourceEmail] = useState<SourceEmailDetail | null>(null);
   const [syncSummary, setSyncSummary] = useState<SyncSummary | null>(null);
   const [activeFilter, setActiveFilter] = useState<AcademicItem["item_type"] | null>(null);
+  const [currentView, setCurrentView] = useState<"inbox" | "settings">(getCurrentView);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -145,6 +168,59 @@ function App() {
   }, []);
 
   useEffect(() => {
+    function handleHashChange() {
+      setCurrentView(getCurrentView());
+      setIsProfileMenuOpen(false);
+    }
+
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("google_auth") !== "connected") {
+      return;
+    }
+
+    let cancelled = false;
+    setIsSyncing(true);
+    setError(null);
+
+    syncRealEmails()
+      .then(async (summary) => {
+        if (cancelled) {
+          return;
+        }
+
+        setSyncSummary(summary);
+        const academicItems = await getAcademicItems();
+        if (cancelled) {
+          return;
+        }
+
+        setItems(academicItems);
+        setActiveFilter(null);
+        setSelectedItem(academicItems[0] ?? null);
+        window.history.replaceState({}, "", window.location.pathname);
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) {
+          setError(caught instanceof Error ? caught.message : "Gmail sync failed.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsSyncing(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!selectedItem) {
       setSourceEmail(null);
       return;
@@ -183,7 +259,11 @@ function App() {
         </a>
 
         <div className="header-actions">
-          <a className="header-link" href="#">
+          <a
+            aria-current={currentView === "settings" ? "page" : undefined}
+            className="header-link"
+            href="#settings"
+          >
             <Settings size={18} strokeWidth={2.2} />
             <span>Settings</span>
           </a>
@@ -192,47 +272,105 @@ function App() {
             <span>Alex Chen</span>
           </a>
         </div>
-        <button className="profile-button" type="button" aria-label="Open profile menu">
+        <button
+          aria-expanded={isProfileMenuOpen}
+          aria-label="Open mobile navigation menu"
+          className="mobile-menu-button"
+          onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
+          type="button"
+        >
           <ChevronDown size={16} strokeWidth={2.4} />
         </button>
+        {isProfileMenuOpen ? (
+          <nav className="profile-menu" aria-label="Profile menu">
+            <a
+              aria-current={currentView === "settings" ? "page" : undefined}
+              className="profile-menu-link"
+              href="#settings"
+            >
+              <Settings size={18} strokeWidth={2.2} />
+              <span>Settings</span>
+            </a>
+            <a className="profile-menu-link" href="#">
+              <User size={18} strokeWidth={2.2} />
+              <span>Alex Chen</span>
+            </a>
+          </nav>
+        ) : null}
       </header>
 
       <main className="app-shell">
-        <section className="topbar" aria-label="Student OS overview">
-          <h1>Academic inbox, organized by what needs attention.</h1>
-        </section>
+        {currentView === "settings" ? (
+          <>
+            <section className="topbar settings-topbar" aria-label="Student OS settings overview">
+              <a className="back-link" href="/">
+                Back to inbox
+              </a>
+              <h1>Settings</h1>
+            </section>
 
-        <section className="toolbar" aria-label="Dashboard actions">
-          <div className="sync-status" aria-hidden="true">
-            <ClipboardCheck size={30} strokeWidth={2.1} />
-          </div>
-          <div>
-            <strong>{loginStatus?.configured ? "Gmail connected" : "Mock mode"}</strong>
-            <p className="sync-note">
-              {syncSummary
-                ? `Processed ${syncSummary.source_emails_processed} emails, found ${syncSummary.academic_emails_found} academic messages, created ${syncSummary.items_created} new items.`
-                : (loginStatus?.message ?? "Use mock sync to populate the local dashboard.")}
-            </p>
-          </div>
-          {loginStatus?.configured && loginStatus.authorization_url ? (
-            <a className="primary-action" href={loginStatus.authorization_url}>
-              Connect Gmail
-            </a>
-          ) : (
-            <button className="primary-action" onClick={handleMockSync} disabled={isSyncing}>
-              {isSyncing ? "Syncing..." : "Run mock sync"}
-            </button>
-          )}
-          <p className="sync-caption">
-            {loginStatus?.configured
-              ? "Uses Gmail read-only access for real inbox sync."
-              : "Simulates fetching and organizing new emails."}
-          </p>
-        </section>
+            {error ? <div className="notice error">{error}</div> : null}
 
-        {error ? <div className="notice error">{error}</div> : null}
+            <section className="settings-panel" aria-label="Email connection settings">
+              <div className="settings-panel-icon" aria-hidden="true">
+                <ShieldCheck size={30} strokeWidth={2.1} />
+              </div>
+              <div className="settings-panel-copy">
+                <p className="eyebrow">Email connection</p>
+                <h2>Read-only Gmail access</h2>
+                <p>
+                  Connect Gmail so Student OS can fetch recent messages, summarize academic
+                  updates, and extract deadlines without sending, editing, or deleting email.
+                </p>
+              </div>
+              {loginStatus?.configured && loginStatus.authorization_url ? (
+                <a className="primary-action" href={loginStatus.authorization_url}>
+                  Connect Gmail
+                </a>
+              ) : (
+                <div className="settings-disabled-action">
+                  Google OAuth is not configured yet.
+                </div>
+              )}
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="topbar" aria-label="Student OS overview">
+              <h1>Academic inbox, organized by what needs attention.</h1>
+            </section>
 
-        <section className="metric-grid" aria-label="Academic item summary">
+            <section className="toolbar" aria-label="Dashboard actions">
+              <div className="sync-status" aria-hidden="true">
+                <ClipboardCheck size={30} strokeWidth={2.1} />
+              </div>
+              <div>
+                <strong>{loginStatus?.configured ? "Gmail ready" : "Mock mode"}</strong>
+                <p className="sync-note">
+                  {syncSummary
+                    ? `Processed ${syncSummary.source_emails_processed} emails, found ${syncSummary.academic_emails_found} academic messages, created ${syncSummary.items_created} new items.`
+                    : (loginStatus?.message ?? "Use mock sync to populate the local dashboard.")}
+                </p>
+              </div>
+              {loginStatus?.configured ? (
+                <a className="secondary-action" href="#settings">
+                  Email settings
+                </a>
+              ) : (
+                <button className="primary-action" onClick={handleMockSync} disabled={isSyncing}>
+                  {isSyncing ? "Syncing..." : "Run mock sync"}
+                </button>
+              )}
+              <p className="sync-caption">
+                {loginStatus?.configured
+                  ? "Connect or reconnect Gmail from Settings."
+                  : "Simulates fetching and organizing new emails."}
+              </p>
+            </section>
+
+            {error ? <div className="notice error">{error}</div> : null}
+
+            <section className="metric-grid" aria-label="Academic item summary">
           {metricFilters.map((metric) => {
             const count =
               metric.type === "assignment_exam"
@@ -260,9 +398,9 @@ function App() {
               </button>
             );
           })}
-        </section>
+            </section>
 
-        <section className="dashboard-grid">
+            <section className="dashboard-grid">
           <div className="inbox-column">
             <div className="item-list" aria-label="Extracted academic items">
               <div className="section-heading">
@@ -277,6 +415,7 @@ function App() {
                 <span>Message</span>
                 <span>Course</span>
                 <span>From</span>
+                <span>Received</span>
               </div>
 
               {isLoading ? (
@@ -313,12 +452,15 @@ function App() {
                             <span className="attention-pill">{attentionLabel}</span>
                           ) : null}
                         </span>
-                        <span className="item-summary">{item.summary}</span>
+                        <span className="item-summary">{formatInboxSummary(item.summary)}</span>
                       </span>
                       <span className="item-course">{item.course ?? "General"}</span>
                       <span className="item-from">
                         {item.source_email.sender.split("<")[0].trim()}
                       </span>
+                      <time className="item-received" dateTime={item.source_email.received_at}>
+                        {formatDateTime(item.source_email.received_at)}
+                      </time>
                     </button>
                   );
                 })
@@ -336,7 +478,16 @@ function App() {
               {selectedItem && sourceEmail ? (
                 <div className="source-body">
                   <p className="eyebrow">{sourceEmail.sender}</p>
-                  <h3>{sourceEmail.subject}</h3>
+                  <h3>
+                    <a
+                      className="source-subject-link"
+                      href={getGmailMessageUrl(sourceEmail.gmail_message_id)}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {sourceEmail.subject}
+                    </a>
+                  </h3>
                   <time>{formatDateTime(sourceEmail.received_at)}</time>
                   <p>{sourceEmail.body_text}</p>
                   {selectedItem.action_required ? (
@@ -376,7 +527,9 @@ function App() {
               </div>
             )}
           </aside>
-        </section>
+            </section>
+          </>
+        )}
       </main>
     </div>
   );

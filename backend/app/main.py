@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -16,14 +17,22 @@ from app.repositories import (
 )
 from app.schemas import (
     AcademicItemRead,
+    ExtractedItemCreate,
     GoogleLoginResponse,
     HealthResponse,
+    SourceEmailBase,
     SourceEmailDetail,
     SyncSummary,
 )
 from app.services.ai_service import extract_academic_items_mock
 from app.services.email_classifier import is_academic_email
-from app.services.gmail_service import get_google_login_status
+from app.services.gmail_service import (
+    GoogleOAuthError,
+    exchange_google_authorization_code,
+    fetch_recent_gmail_messages,
+    get_google_login_status,
+    store_google_tokens,
+)
 from app.services.mock_data import MOCK_EMAILS
 
 settings = get_settings()
@@ -46,6 +55,18 @@ app.add_middleware(
 )
 
 
+def fallback_academic_item(email: SourceEmailBase) -> ExtractedItemCreate:
+    return ExtractedItemCreate(
+        item_type="other",
+        title=email.subject,
+        summary=email.snippet or email.body_text[:180],
+        course=None,
+        due_at=None,
+        action_required=None,
+        confidence=0.5,
+    )
+
+
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(status="ok", service=settings.app_name)
@@ -57,13 +78,19 @@ def google_login() -> GoogleLoginResponse:
 
 
 @app.get("/api/auth/google/callback")
-def google_callback() -> None:
-    raise HTTPException(
-        status_code=501,
-        detail=(
-            "Google OAuth callback received. Token exchange and storage are not implemented yet."
-        ),
-    )
+def google_callback(code: str | None = None, error: str | None = None) -> RedirectResponse:
+    if error:
+        return RedirectResponse(url=f"{settings.frontend_origin}/?google_auth=error")
+    if not code:
+        raise HTTPException(status_code=400, detail="Missing Google OAuth callback code.")
+
+    try:
+        tokens = exchange_google_authorization_code(code, settings)
+        store_google_tokens(tokens, settings)
+    except GoogleOAuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return RedirectResponse(url=f"{settings.frontend_origin}/?google_auth=connected")
 
 
 @app.post("/api/dev/sync-mock", response_model=SyncSummary)
@@ -90,10 +117,33 @@ def sync_mock(db: DbSession) -> SyncSummary:
 
 
 @app.post("/api/sync", response_model=SyncSummary)
-def sync_real() -> SyncSummary:
-    raise HTTPException(
-        status_code=501,
-        detail="Real Gmail/OpenAI sync is not configured yet. Use /api/dev/sync-mock.",
+def sync_real(db: DbSession) -> SyncSummary:
+    try:
+        emails = fetch_recent_gmail_messages(settings)
+    except GoogleOAuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    academic_count = 0
+    created_count = 0
+
+    for email in emails:
+        source_email = upsert_source_email(db, email)
+        is_academic = is_academic_email(email)
+        if is_academic:
+            academic_count += 1
+
+        extracted_items = (extract_academic_items_mock(email) if is_academic else []) or [
+            fallback_academic_item(email)
+        ]
+        for extracted_item in extracted_items:
+            if create_item_if_missing(db, source_email, extracted_item):
+                created_count += 1
+
+    db.commit()
+    return SyncSummary(
+        source_emails_processed=len(emails),
+        academic_emails_found=academic_count,
+        items_created=created_count,
     )
 
 

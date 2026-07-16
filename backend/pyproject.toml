@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "FastAPI backend for Student OS."
 requires-python = ">=3.12"
 dependencies = [
+    "certifi>=2024.7.4",
     "fastapi>=0.111.0",
     "uvicorn[standard]>=0.30.0",
     "pydantic-settings>=2.3.0",

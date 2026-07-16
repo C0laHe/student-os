@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: str | None = None
     google_redirect_uri: str = "http://localhost:8000/api/auth/google/callback"
+    google_token_store_path: str = "./data/google_tokens.json"
     openai_model: str = "gpt-4.1-mini"
 
     model_config = SettingsConfigDict(

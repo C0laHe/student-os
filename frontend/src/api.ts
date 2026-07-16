@@ -28,6 +28,10 @@ export function syncMockEmails(): Promise<SyncSummary> {
   return request<SyncSummary>("/api/dev/sync-mock", { method: "POST" });
 }
 
+export function syncRealEmails(): Promise<SyncSummary> {
+  return request<SyncSummary>("/api/sync", { method: "POST" });
+}
+
 export function getAcademicItems(): Promise<AcademicItem[]> {
   return request<AcademicItem[]>("/api/items");
 }

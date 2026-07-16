@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +34,8 @@ function itemsResponse(): Response {
       id: 1,
       item_type: "assignment_exam",
       title: "Submit CS201 Assignment 3",
-      summary: "Assignment 3 is available and must be submitted by the Friday deadline.",
+      summary:
+        "Assignment 3 is available and must be submitted by the Friday deadline. Review the starter code and rubric before uploading your work.",
       course: "CS201",
       due_at: "2026-07-17T23:59:00",
       action_required: "Submit Assignment 3 on the course page.",
@@ -141,6 +142,7 @@ function sourceResponse(): Response {
 }
 
 afterEach(() => {
+  window.history.pushState({}, "", "/");
   vi.restoreAllMocks();
 });
 
@@ -155,19 +157,60 @@ describe("App", () => {
     expect(await screen.findByText("No academic items yet")).toBeInTheDocument();
   });
 
-  it("shows a Gmail connect link when OAuth is configured", async () => {
+  it("moves Gmail connection into settings when OAuth is configured", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(configuredLoginResponse())
       .mockResolvedValueOnce(jsonResponse([]));
 
     render(<App />);
 
-    const connectLink = await screen.findByRole("link", { name: "Connect Gmail" });
+    await screen.findByText("No academic items yet");
+    expect(screen.queryByRole("link", { name: "Connect Gmail" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run mock sync" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    const connectLink = screen.getByRole("link", { name: "Connect Gmail" });
     expect(connectLink).toHaveAttribute(
       "href",
       "https://accounts.google.com/o/oauth2/v2/auth?client_id=test-client&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgmail.readonly",
     );
-    expect(screen.queryByRole("button", { name: "Run mock sync" })).not.toBeInTheDocument();
+    expect(screen.getByText("Read-only Gmail access")).toBeInTheDocument();
+  });
+
+  it("opens the header profile menu with settings and user links", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(configuredLoginResponse())
+      .mockResolvedValueOnce(jsonResponse([]));
+
+    render(<App />);
+
+    await screen.findByText("No academic items yet");
+    expect(screen.queryByRole("navigation", { name: "Profile menu" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Open mobile navigation menu" }));
+
+    const profileMenu = screen.getByRole("navigation", { name: "Profile menu" });
+    expect(within(profileMenu).getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "#settings",
+    );
+    expect(within(profileMenu).getByRole("link", { name: "Alex Chen" })).toHaveAttribute(
+      "href",
+      "#",
+    );
+  });
+
+  it("marks the profile menu button as mobile navigation", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(configuredLoginResponse())
+      .mockResolvedValueOnce(jsonResponse([]));
+
+    render(<App />);
+
+    const menuButton = await screen.findByRole("button", { name: "Open mobile navigation menu" });
+    expect(menuButton).toHaveClass("mobile-menu-button");
   });
 
   it("runs mock sync and renders extracted items", async () => {
@@ -189,17 +232,54 @@ describe("App", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Run mock sync" }));
 
     expect(await screen.findAllByText("Submit CS201 Assignment 3")).toHaveLength(2);
+    expect(
+      screen.getByText(
+        "Assignment 3 is available and must be submitted by the Friday deadline. Review the starter code and rubric before...",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Assignment 3 is available and must be submitted by the Friday deadline. Review the starter code and rubric before uploading your work.",
+      ),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("HIST110 lecture moved to Humanities 204")).toBeInTheDocument();
     expect(screen.getAllByText("Complete CHEM120 lab safety checklist")).toHaveLength(2);
     expect(screen.getByText("Optional library research workshop")).toBeInTheDocument();
     expect(screen.getByText("Reply about office hours")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Deadlines" })).toBeInTheDocument();
     expect(screen.getByText("Jul 17, 11:59 PM")).toBeInTheDocument();
+    expect(screen.getAllByText("Jul 10, 9:30 AM").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("Action needed").length).toBeGreaterThan(0);
     expect(screen.getByText("Reply needed")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("CS201 Assignment 3 due Friday")).toBeInTheDocument();
     });
+    expect(
+      screen.getByRole("link", {
+        name: "CS201 Assignment 3 due Friday",
+      }),
+    ).toHaveAttribute("href", "https://mail.google.com/mail/u/0/#all/mock-cs201-assignment-3");
+  });
+
+  it("runs real Gmail sync after OAuth redirects back connected", async () => {
+    window.history.pushState({}, "", "/?google_auth=connected");
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(configuredLoginResponse())
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          source_emails_processed: 1,
+          academic_emails_found: 1,
+          items_created: 1,
+        }),
+      )
+      .mockResolvedValueOnce(itemsResponse())
+      .mockResolvedValueOnce(sourceResponse());
+
+    render(<App />);
+
+    expect(await screen.findByText("Processed 1 emails, found 1 academic messages, created 1 new items.")).toBeInTheDocument();
+    expect(screen.getAllByText("Submit CS201 Assignment 3")).toHaveLength(2);
   });
 
   it("filters the inbox from metric cards and toggles back to all items", async () => {
