@@ -56,6 +56,16 @@ def google_login() -> GoogleLoginResponse:
     return get_google_login_status()
 
 
+@app.get("/api/auth/google/callback")
+def google_callback() -> None:
+    raise HTTPException(
+        status_code=501,
+        detail=(
+            "Google OAuth callback received. Token exchange and storage are not implemented yet."
+        ),
+    )
+
+
 @app.post("/api/dev/sync-mock", response_model=SyncSummary)
 def sync_mock(db: DbSession) -> SyncSummary:
     academic_count = 0

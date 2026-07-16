@@ -19,6 +19,15 @@ function loginResponse(): Response {
   });
 }
 
+function configuredLoginResponse(): Response {
+  return jsonResponse({
+    authorization_url:
+      "https://accounts.google.com/o/oauth2/v2/auth?client_id=test-client&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgmail.readonly",
+    configured: true,
+    message: "Google OAuth is configured. Connect Gmail to start real inbox sync.",
+  });
+}
+
 function itemsResponse(): Response {
   return jsonResponse([
     {
@@ -144,6 +153,21 @@ describe("App", () => {
     render(<App />);
 
     expect(await screen.findByText("No academic items yet")).toBeInTheDocument();
+  });
+
+  it("shows a Gmail connect link when OAuth is configured", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(configuredLoginResponse())
+      .mockResolvedValueOnce(jsonResponse([]));
+
+    render(<App />);
+
+    const connectLink = await screen.findByRole("link", { name: "Connect Gmail" });
+    expect(connectLink).toHaveAttribute(
+      "href",
+      "https://accounts.google.com/o/oauth2/v2/auth?client_id=test-client&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgmail.readonly",
+    );
+    expect(screen.queryByRole("button", { name: "Run mock sync" })).not.toBeInTheDocument();
   });
 
   it("runs mock sync and renders extracted items", async () => {

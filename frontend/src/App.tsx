@@ -214,10 +214,20 @@ function App() {
                 : (loginStatus?.message ?? "Use mock sync to populate the local dashboard.")}
             </p>
           </div>
-          <button className="primary-action" onClick={handleMockSync} disabled={isSyncing}>
-            {isSyncing ? "Syncing..." : "Run mock sync"}
-          </button>
-          <p className="sync-caption">Simulates fetching and organizing new emails.</p>
+          {loginStatus?.configured && loginStatus.authorization_url ? (
+            <a className="primary-action" href={loginStatus.authorization_url}>
+              Connect Gmail
+            </a>
+          ) : (
+            <button className="primary-action" onClick={handleMockSync} disabled={isSyncing}>
+              {isSyncing ? "Syncing..." : "Run mock sync"}
+            </button>
+          )}
+          <p className="sync-caption">
+            {loginStatus?.configured
+              ? "Uses Gmail read-only access for real inbox sync."
+              : "Simulates fetching and organizing new emails."}
+          </p>
         </section>
 
         {error ? <div className="notice error">{error}</div> : null}

@@ -177,6 +177,9 @@ h1 {
 }
 
 .primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 0 22px;
   border: 0;
@@ -184,6 +187,7 @@ h1 {
   color: #fbfcf8;
   background: #1f4d44;
   font-weight: 800;
+  text-decoration: none;
   cursor: pointer;
 }
 
