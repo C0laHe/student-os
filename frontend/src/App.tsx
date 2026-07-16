@@ -232,6 +232,36 @@ function App() {
 
         {error ? <div className="notice error">{error}</div> : null}
 
+        <section className="metric-grid" aria-label="Academic item summary">
+          {metricFilters.map((metric) => {
+            const count =
+              metric.type === "assignment_exam"
+                ? counts.assignmentExams
+                : metric.type === "information"
+                  ? counts.information
+                  : counts.other;
+            const isActive = activeFilter === metric.type;
+            const Icon = metric.Icon;
+
+            return (
+              <button
+                aria-pressed={isActive}
+                className={`metric-card ${isActive ? "active" : ""}`}
+                key={metric.type}
+                onClick={() => setActiveFilter(isActive ? null : metric.type)}
+              >
+                <span className={`metric-icon ${metric.type}`} aria-hidden="true">
+                  <Icon size={22} strokeWidth={2.4} />
+                </span>
+                <span className="metric-copy">
+                  <span className="metric-label">{metric.label}</span>
+                </span>
+                <strong className="metric-count">{count}</strong>
+              </button>
+            );
+          })}
+        </section>
+
         <section className="dashboard-grid">
           <div className="inbox-column">
             <div className="item-list" aria-label="Extracted academic items">
@@ -241,36 +271,6 @@ function App() {
                   {activeFilter ? itemLabels[activeFilter] : "All"} / {filteredItems.length} items
                 </span>
               </div>
-
-              <section className="metric-grid" aria-label="Academic item summary">
-                {metricFilters.map((metric) => {
-                  const count =
-                    metric.type === "assignment_exam"
-                      ? counts.assignmentExams
-                      : metric.type === "information"
-                        ? counts.information
-                        : counts.other;
-                  const isActive = activeFilter === metric.type;
-                  const Icon = metric.Icon;
-
-                  return (
-                    <button
-                      aria-pressed={isActive}
-                      className={`metric-card ${isActive ? "active" : ""}`}
-                      key={metric.type}
-                      onClick={() => setActiveFilter(isActive ? null : metric.type)}
-                    >
-                      <span className={`metric-icon ${metric.type}`} aria-hidden="true">
-                        <Icon size={22} strokeWidth={2.4} />
-                      </span>
-                      <span className="metric-copy">
-                        <span className="metric-label">{metric.label}</span>
-                      </span>
-                      <strong className="metric-count">{count}</strong>
-                    </button>
-                  );
-                })}
-              </section>
 
               <div className="item-table-head" aria-hidden="true">
                 <span>Category</span>
